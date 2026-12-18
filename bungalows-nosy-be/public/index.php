@@ -7,6 +7,8 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\ValidateurDemande;
 use Bungalows\Disponibilite;
+use Bungalows\Dates;
+use Bungalows\Saison;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -85,10 +87,16 @@ Flight::route('POST /devis', function (): void {
         return;
     }
 
+    $lignesSaison = [];
+    foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
+        $lignesSaison[] = ['Coefficient de la nuit du ' . $nuit, Saison::pourcentage($nuit) . ' %'];
+    }
+
     page([
         'saisie' => $saisie,
         'jour' => $jour,
-        'message' => ['type' => 'ok', 'texte' => 'Les contrôles R1, R2, R3 et R4 sont validés.'],
+        'message' => ['type' => 'ok', 'texte' => 'Les contrôles R1 à R4 sont validés ; coefficients saisonniers R5 calculés nuit par nuit.'],
+        'resultat' => ['erreurs' => [], 'lignes' => $lignesSaison, 'detail' => [], 'reservable' => false],
     ]);
 });
 
