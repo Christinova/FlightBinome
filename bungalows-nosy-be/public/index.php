@@ -106,7 +106,8 @@ Flight::route('POST /devis', function (): void {
         $saisie['depart'],
         $prixBase,
         $sejoursTermines,
-        $saisie['adultes']
+        $saisie['adultes'],
+        $jour
     );
 page([
     'saisie' => $saisie,
@@ -120,6 +121,7 @@ page([
             ['Net après remise', $devis['net']],
             ['Taxe de séjour (payable sur place)', $devis['taxe']],
             ['Total avec taxe', $devis['total']],
+            ['Acompte à payer en ligne', $devis['acompte']],
         ],
         'detail' => [],
         'reservable' => false,
