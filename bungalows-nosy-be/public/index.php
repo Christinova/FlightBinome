@@ -138,7 +138,7 @@ Flight::route('POST /devis', function (): void {
             'erreurs' => [],
             'lignes' => $lignes,
             'detail' => $detailNuits,
-            'reservable' => false,
+            'reservable' => true,
         ],
         'message' => null,
     ]);
@@ -146,6 +146,109 @@ Flight::route('POST /devis', function (): void {
 
 // À ajouter ensuite (voir tp-etudiant.md) :
 //   POST /reserver       enregistre la réservation
+    Flight::route('POST /reserver', function (): void {
+    $saisie = demande();
+    $jour = jourDuFormulaire();
+    $db = Base::ouvrir();
+
+    try {
+        // Verrouille la base avant de vérifier la disponibilité.
+                $db->exec('BEGIN IMMEDIATE');
+        $requete = $db->prepare(
+            'SELECT capacite, prix_base FROM bungalow WHERE id = :id'
+        );
+        $requete->execute(['id' => $saisie['id_bungalow']]);
+        $bungalow = $requete->fetch();
+
+        if ($bungalow === false) {
+            $erreurs = ['Le bungalow demandé n’existe pas.'];
+        } else {
+            $erreurs = ValidateurDemande::erreurs(
+                $saisie,
+                (int) $bungalow['capacite'],
+                $jour
+            );
+
+            if ($erreurs === [] && !Disponibilite::estDisponible(
+                $db,
+                $saisie['id_bungalow'],
+                $saisie['arrivee'],
+                $saisie['depart']
+            )) {
+                $erreurs[] = 'Le bungalow est indisponible sur cette période.';
+            }
+        }
+
+        if ($erreurs !== []) {
+            $db->exec('ROLLBACK');
+
+            page([
+                'saisie' => $saisie,
+                'jour' => $jour,
+                'resultat' => [
+                    'erreurs' => $erreurs,
+                    'lignes' => [],
+                    'detail' => [],
+                    'reservable' => false,
+                ],
+            ]);
+            return;
+}
+       $sejoursTermines = HistoriqueClient::compterSejoursTermines(
+    $db,
+    $saisie['email'],
+    $jour
+);
+
+$devis = CalculateurDevis::calculer(
+    $saisie['arrivee'],
+    $saisie['depart'],
+    (int) $bungalow['prix_base'],
+    $sejoursTermines,
+    $saisie['adultes'],
+    $jour
+);
+
+$requete = $db->prepare(
+    'INSERT INTO reservation (
+        id_bungalow, nom_client, email, arrivee, depart,
+        adultes, enfants, statut, net, taxe, verse, cree_le
+    ) VALUES (
+        :id_bungalow, :nom_client, :email, :arrivee, :depart,
+        :adultes, :enfants, \'CONFIRMEE\', :net, :taxe, :verse, :cree_le
+    )'
+);
+
+        $requete->execute([
+            'id_bungalow' => $saisie['id_bungalow'],
+            'nom_client' => $saisie['nom_client'],
+            'email' => $saisie['email'],
+            'arrivee' => $saisie['arrivee'],
+            'depart' => $saisie['depart'],
+            'adultes' => $saisie['adultes'],
+            'enfants' => $saisie['enfants'],
+            'net' => $devis['net'],
+            'taxe' => $devis['taxe'],
+            'verse' => $devis['acompte'],
+            'cree_le' => $jour,
+        ]);
+
+        $db->exec('COMMIT');
+
+        page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'message' => [
+                'type' => 'ok',
+                'texte' => 'Réservation enregistrée. Acompte versé : '
+                    . number_format($devis['acompte'], 0, ',', ' ') . ' Ar.',
+            ],
+        ]);
+            } catch (Throwable $e) {
+                $db->exec('ROLLBACK');
+                throw $e;
+            }
+        });
 //   POST /annuler/@id    annule une réservation
 
 
