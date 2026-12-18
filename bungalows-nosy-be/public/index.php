@@ -9,6 +9,7 @@ use Bungalows\ValidateurDemande;
 use Bungalows\Disponibilite;
 use Bungalows\Dates;
 use Bungalows\Saison;
+use Bungalows\TarifNuit;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -60,7 +61,7 @@ Flight::route('POST /devis', function (): void {
     $saisie = demande();
     $jour = jourDuFormulaire();
     $db = Base::ouvrir();
-    $requete = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
+    $requete = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = :id');
     $requete->execute(['id' => $saisie['id_bungalow']]);
     $bungalow = $requete->fetch();
 
@@ -88,15 +89,17 @@ Flight::route('POST /devis', function (): void {
     }
 
     $lignesSaison = [];
+    $detailNuits = [];
     foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
         $lignesSaison[] = ['Coefficient de la nuit du ' . $nuit, Saison::pourcentage($nuit) . ' %'];
+        $detailNuits[] = [$nuit, TarifNuit::prix((int) $bungalow['prix_base'], $nuit)];
     }
 
     page([
         'saisie' => $saisie,
         'jour' => $jour,
-        'message' => ['type' => 'ok', 'texte' => 'Les contrôles R1 à R4 sont validés ; coefficients saisonniers R5 calculés nuit par nuit.'],
-        'resultat' => ['erreurs' => [], 'lignes' => $lignesSaison, 'detail' => [], 'reservable' => false],
+        'message' => ['type' => 'ok', 'texte' => 'Les contrôles R1 à R4 sont validés ; les tarifs des nuits sont calculés selon R5 et R6.'],
+        'resultat' => ['erreurs' => [], 'lignes' => $lignesSaison, 'detail' => $detailNuits, 'reservable' => false],
     ]);
 });
 
