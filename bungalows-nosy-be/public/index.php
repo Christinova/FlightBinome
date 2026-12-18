@@ -7,6 +7,9 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\ValidateurDemande;
 use Bungalows\Disponibilite;
+use Bungalows\RemiseLongueDuree;
+use Bungalows\Dates;
+use Bungalows\CalculateurDevis;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -43,6 +46,8 @@ function demande(): array
         'adultes' => (int) $d->adultes,
         'enfants' => (int) $d->enfants,
     ];
+
+    
 }
 
 /** Date du jour du formulaire (simulation). Par défaut : la vraie date du jour. */
@@ -85,15 +90,36 @@ Flight::route('POST /devis', function (): void {
         return;
     }
 
-    page([
-        'saisie' => $saisie,
-        'jour' => $jour,
-        'message' => ['type' => 'ok', 'texte' => 'Les contrôles R1, R2, R3 et R4 sont validés.'],
-    ]);
+    $requete = $db->prepare('SELECT prix_base FROM bungalow WHERE id = :id');
+    $requete->execute(['id' => $saisie['id_bungalow']]);
+    $prixBase = (int) $requete->fetchColumn();
+
+    $devis = CalculateurDevis::calculer(
+        $saisie['arrivee'],
+        $saisie['depart'],
+        $prixBase
+    );
+page([
+    'saisie' => $saisie,
+    'jour' => $jour,
+    'resultat' => [
+        'erreurs' => [],
+        'lignes' => [
+            ['Nombre de nuits', $devis['nuits']],
+            ['Sous-total', $devis['sous_total']],
+            ['Remise longue durée (' . $devis['pourcentage_remise'] . ' %)', $devis['remise']],
+            ['Net après remise', $devis['net']],
+        ],
+        'detail' => [],
+        'reservable' => false,
+    ],
+    'message' => null,
+]);
 });
 
 // À ajouter ensuite (voir tp-etudiant.md) :
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
+
 
 Flight::start();
