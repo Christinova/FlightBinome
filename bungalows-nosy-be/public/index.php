@@ -10,6 +10,7 @@ use Bungalows\Disponibilite;
 use Bungalows\Dates;
 use Bungalows\Saison;
 use Bungalows\TarifNuit;
+use Bungalows\SejourMinimal;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -69,13 +70,20 @@ Flight::route('POST /devis', function (): void {
         $erreurs = ['Le bungalow demandé n’existe pas.'];
     } else {
         $erreurs = ValidateurDemande::erreurs($saisie, (int) $bungalow['capacite'], $jour);
-        if ($erreurs === [] && !Disponibilite::estDisponible(
-            $db,
-            $saisie['id_bungalow'],
-            $saisie['arrivee'],
-            $saisie['depart']
-        )) {
-            $erreurs[] = 'Le bungalow est indisponible sur cette période (réservation ou fermeture).';
+        if ($erreurs === []) {
+            $nombreNuits = count(Dates::nuits($saisie['arrivee'], $saisie['depart']));
+            $nuitsRequises = SejourMinimal::nuitsRequises($saisie['arrivee'], $saisie['depart']);
+            if ($nombreNuits < $nuitsRequises) {
+                $erreurs[] = "Séjour trop court : {$nombreNuits} nuit(s), minimum requis {$nuitsRequises}.";
+            }
+            if (!Disponibilite::estDisponible(
+                $db,
+                $saisie['id_bungalow'],
+                $saisie['arrivee'],
+                $saisie['depart']
+            )) {
+                $erreurs[] = 'Le bungalow est indisponible sur cette période (réservation ou fermeture).';
+            }
         }
     }
 
@@ -98,7 +106,7 @@ Flight::route('POST /devis', function (): void {
     page([
         'saisie' => $saisie,
         'jour' => $jour,
-        'message' => ['type' => 'ok', 'texte' => 'Les contrôles R1 à R4 sont validés ; les tarifs des nuits sont calculés selon R5 et R6.'],
+        'message' => ['type' => 'ok', 'texte' => 'Les contrôles R1 à R4 et R7 sont validés ; les tarifs des nuits sont calculés selon R5 et R6.'],
         'resultat' => ['erreurs' => [], 'lignes' => $lignesSaison, 'detail' => $detailNuits, 'reservable' => false],
     ]);
 });
