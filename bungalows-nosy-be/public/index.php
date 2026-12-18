@@ -79,7 +79,7 @@ Flight::route('POST /devis', function (): void {
     page([
         'saisie' => $saisie,
         'jour' => $jour,
-        'message' => ['type' => 'ok', 'texte' => 'Les contrôles de dates (R1) et de capacité (R3) sont validés.'],
+        'message' => ['type' => 'ok', 'texte' => 'Les contrôles de dates (R1), de capacité (R3) et de validité du séjour (R4) sont validés.'],
     ]);
 });
 

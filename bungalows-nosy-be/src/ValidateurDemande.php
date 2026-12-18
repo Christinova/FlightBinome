@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Bungalows;
 
-/** Contrôles de dates (R1) et de capacité (R3) d'une demande. */
+/** Contrôles de dates (R1), de capacité (R3) et de validité du séjour (R4). */
 final class ValidateurDemande
 {
     /**
@@ -36,10 +36,19 @@ final class ValidateurDemande
         }
         if ($depart <= $arrivee) {
             $erreurs[] = "La date de départ doit être strictement après la date d'arrivée.";
+        } else {
+            $nuits = (int) $arrivee->diff($depart)->format('%a');
+            if ($nuits > 30) {
+                $erreurs[] = 'Un séjour ne peut pas dépasser 30 nuits.';
+            }
         }
 
         $adultes = (int) ($demande['adultes'] ?? 0);
         $enfants = (int) ($demande['enfants'] ?? 0);
+        if ($adultes < 1) {
+            $erreurs[] = 'Le séjour doit comprendre au moins un adulte.';
+        }
+
         $placesOccupees = $adultes + intdiv($enfants + 1, 2);
         if ($placesOccupees > $capacite) {
             $erreurs[] = "La capacité est dépassée : {$placesOccupees} places nécessaires pour {$capacite} places disponibles.";
