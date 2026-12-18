@@ -165,7 +165,8 @@ Flight::route('POST /annuler/@id', function ($id): void {
         $montants = CalculateurPenaliteAnnulation::calculer(
             (int) $reservation['net'],
             (int) $reservation['verse'],
-            $joursAvantArrivee
+            $joursAvantArrivee,
+            Saison::pourcentage($reservation['arrivee']) === 150
         );
 
         $miseAJour = $db->prepare(
