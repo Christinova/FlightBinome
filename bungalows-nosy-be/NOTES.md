@@ -1,7 +1,7 @@
 # Notes du binôme
 
-**Binôme :** Prénom NOM (A) et Prénom NOM (B)
-**Groupe / classe :**
+**Binôme :** RAZAKARIVELO Asandratriniavo Sharon et MAHAZAKA Fanomezantsoa Christinova
+**Groupe / classe :** P18 /A
 
 ## Répartition du travail
 
