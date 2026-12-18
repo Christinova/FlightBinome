@@ -13,7 +13,8 @@ final class CalculateurDevis
         string $arrivee,
         string $depart,
         int $prixBase,
-        int $sejoursTermines = 0
+        int $sejoursTermines = 0,
+        int $adultes = 1
     ): array {
         $nuits = Dates::nuits($arrivee, $depart);
         $sousTotal = count($nuits) * $prixBase;
@@ -44,6 +45,11 @@ final class CalculateurDevis
 
         $net = $sousTotal - $montantRemise;
 
+            $taxe = CalculateurTaxe::calculer(
+        $adultes,
+        count($nuits)
+    );
+
         return [
             'nuits' => count($nuits),
             'sous_total' => $sousTotal,
@@ -51,6 +57,8 @@ final class CalculateurDevis
             'pourcentage_remise' => $pourcentageRemise,
             'remise' => $montantRemise,
             'net' => $net,
+            'taxe' => $taxe,
+            'total' => $net + $taxe,
         ];
     }
 }
