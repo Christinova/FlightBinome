@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\ValidateurDemande;
 use Bungalows\Disponibilite;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -56,40 +57,39 @@ Flight::route('GET /', fn () => page());
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
     $jour = jourDuFormulaire();
-    $erreurs = [];
-    $arrivee = Bungalows\Dates::lire($saisie['arrivee']);
-    $depart = Bungalows\Dates::lire($saisie['depart']);
-    if ($arrivee === null || $depart === null) {
-        $erreurs[] = 'Les dates d’arrivée et de départ doivent être valides.';
-    } elseif ($saisie['arrivee'] >= $saisie['depart']) {
-        $erreurs[] = 'Le départ doit être après l’arrivée.';
-    } elseif ($saisie['arrivee'] < $jour) {
-        $erreurs[] = 'L’arrivée ne peut pas être dans le passé.';
-    }
-
     $db = Base::ouvrir();
-    $bungalow = $db->prepare('SELECT capacite FROM bungalow WHERE id = ?');
-    $bungalow->execute([$saisie['id_bungalow']]);
-    $capacite = $bungalow->fetchColumn();
-    if ($capacite === false) {
-        $erreurs[] = 'Bungalow inconnu.';
-    }
-    if ($saisie['adultes'] < 1) {
-        $erreurs[] = 'Il faut au moins un adulte.';
-    }
-    if ($arrivee !== null && $depart !== null && $saisie['arrivee'] < $saisie['depart']) {
-        if (Bungalows\Dates::ecartJours($saisie['arrivee'], $saisie['depart']) > 30) {
-            $erreurs[] = 'Le séjour ne peut pas dépasser 30 nuits.';
-        }
-        if ($capacite !== false && $saisie['adultes'] + intdiv($saisie['enfants'] + 1, 2) > (int) $capacite) {
-            $erreurs[] = 'La capacité du bungalow est dépassée.';
+    $requete = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
+    $requete->execute(['id' => $saisie['id_bungalow']]);
+    $bungalow = $requete->fetch();
+
+    if ($bungalow === false) {
+        $erreurs = ['Le bungalow demandé n’existe pas.'];
+    } else {
+        $erreurs = ValidateurDemande::erreurs($saisie, (int) $bungalow['capacite'], $jour);
+        if ($erreurs === [] && !Disponibilite::estDisponible(
+            $db,
+            $saisie['id_bungalow'],
+            $saisie['arrivee'],
+            $saisie['depart']
+        )) {
+            $erreurs[] = 'Le bungalow est indisponible sur cette période (réservation ou fermeture).';
         }
     }
 
-    if (!$erreurs && !Disponibilite::estDisponible($db, $saisie['id_bungalow'], $saisie['arrivee'], $saisie['depart'])) {
-        $erreurs[] = 'Le bungalow est indisponible sur cette période (réservation ou fermeture).';
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'resultat' => ['erreurs' => $erreurs, 'lignes' => [], 'detail' => [], 'reservable' => false],
+        ]);
+        return;
     }
-    page(['saisie' => $saisie, 'jour' => $jour, 'resultat' => ['erreurs' => $erreurs, 'lignes' => [], 'detail' => [], 'reservable' => false], 'message' => null]);
+
+    page([
+        'saisie' => $saisie,
+        'jour' => $jour,
+        'message' => ['type' => 'ok', 'texte' => 'Les contrôles R1, R2, R3 et R4 sont validés.'],
+    ]);
 });
 
 // À ajouter ensuite (voir tp-etudiant.md) :
