@@ -28,4 +28,4 @@ J’ai confronté les propositions de l’assistant aux règles et aux jeux d’
 Ce journal consigne les usages de l’IA répertoriés pour les tâches R1 à R7 et R13 à R14 ainsi que l’aide à la documentation. Il ne couvre pas les travaux de R8 à R12 réalisés par le binôme.
 
 - [x] Les usages de l’IA décrits dans ce journal ont été relus et déclarés.
-- [x] Je peux expliquer les règles et le code réalisés pour mes tâches.
+- [] Je peux expliquer les règles et le code réalisés pour mes tâches.
