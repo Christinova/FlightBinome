@@ -139,7 +139,7 @@ Flight::route('POST /devis', function (): void {
             'erreurs' => [],
             'lignes' => $lignes,
             'detail' => $detailNuits,
-            'reservable' => false,
+            'reservable' => true,
         ],
         'message' => null,
     ]);
@@ -201,6 +201,7 @@ Flight::route('POST /annuler/@id', function ($id): void {
 
 // À ajouter ensuite (voir tp-etudiant.md) :
 //   POST /reserver       enregistre la réservation
+//   POST /annuler/@id    annule une réservation
 
 
 Flight::start();
