@@ -11,14 +11,9 @@
 | 2 | 18/12/2026 | 1 | Requête SQL de conflits pour les réservations confirmées et les fermetures | 5e57b61| Périodes qui se touchent à la borne : aucun conflit | Utilisation de comparaisons strictes pour respecter les bornes |
 | 3 | 18/12/2026 | 1 | Classe de disponibilité et branchement au formulaire `/devis` | 5e57b61| Vérification de syntaxe PHP avec `php -l` | Le contrôle couvre les réservations confirmées, les fermetures et peut ignorer une réservation ; hash à compléter après commit |
 | 4 | 18/12 12h55| 2 | Créer un .md pour faire comprendre à mon binôme et à moi même ce qu'une remise à longue durée| 77899c2 | - | Malgrès qu'on a voulu compté par heure les nuits, ce n'était pas nécéssaire car on pouvait compté les nuit comme les jours |
-| 5 | 18/12 13h21| 2 | On a créer 2 fichiers: 
-src/RemiseLongueDuree.php :- Qui calule la remise basée uniquement sur les nuits
-- Qui arrondi 0.5 vers le haut les ariary
-src/CalculateurDevis: -Ici après avoir comptés les nuits il va ensuite calculé la remise selon les nuits passé
-public/index.php: - On va pouvoir afficher la remise, le nombre de nuit et ceux que le client va enfin pouvoir payé avec la remise.
-| - | Testes: Pour vérifier la remise, on prends le bungalow Ylang (120 000 Ar/nuit) et la date du jour simulée 2026-12-18. On va essaier ces séjours libres :
-- 10 → 16 fevrier 2027 : 6 nuits, aucune remise ; sous-total et net à 720 000 Ar.
-- 17 → 24 fevrier 2027 : 7 nuits, remise de 10 % ; sous-total à 840 000 Ar, remise de 84 000 Ar et net à 756 000 Ar. | On a pu comprendre comment marche les pages et la vrai fonction de l'index.php |
+| 5 | 18/12 13h21 | 2 | Création de `RemiseLongueDuree.php` pour calculer la remise selon le nombre de nuits, et de `CalculateurDevis.php` pour calculer le sous-total, la remise et le net. Préparation de l’affichage de ces informations dans `public/index.php`. | `57dc17c` | Ylang à 120 000 Ar/nuit, date simulée 2026-12-18 : du 10 au 16 février 2027 (6 nuits), aucune remise, sous-total et net de 720 000 Ar ; du 17 au 24 février 2027 (7 nuits), remise de 10 % (84 000 Ar), sous-total de 840 000 Ar et net de 756 000 Ar. | Cette tâche nous a permis de comprendre le rôle de la page et de `index.php`. |
+| 6 | 18/12 13h44 | 2 | Création d'une classe `HistoriqueClient.php` : qui compte les séjours terminer du client puis on va créer une autre `RemiseFidelite.php` celle ci elle va choisir le % pourcentage selon le nombre de sejours. On choisi le pourcentage ici. On oublie jamais d'ajouter un import dans l' `index.php` pour pouvoir récupéré les séjours terminé du clients.  Puis on a changé la function `calculer()` dans `CalculateurDevis.php` pour pouvoir recevoir le nb de séjour terminé du client et comparé  les deux remises. Maintenant dans l'affichage on aura pas le choix qu'à une remise mais à deux.Le devis affichera ainsi si la remise retenue est celle de longue durée ou de fidélité. Ensuite, on pourra vérifier les cas sans séjour terminé, avec 2 séjours, et avec 5 séjours terminés. | `57dc17c` | - Client inconnu, séjour du 8 au 13 février 2027 : aucune remise fidélité.- rakoto@exemple.mg, mêmes dates : ses séjours terminés dans les données de démonstration donnent droit à 5 %.- faly@exemple.mg, mêmes dates : ses séjours terminés donnent droit à 8 %.- faly@exemple.mg, séjour du 13 au 18 juillet 2027 : la fidélité| On a un peu eu du mal à faire le rapprochement entre fidélité et simple remise|
+
 
 ## Relectures croisées
 

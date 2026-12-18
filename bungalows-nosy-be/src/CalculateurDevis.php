@@ -12,26 +12,44 @@ final class CalculateurDevis
     public static function calculer(
         string $arrivee,
         string $depart,
-        int $prixBase
+        int $prixBase,
+        int $sejoursTermines = 0
     ): array {
         $nuits = Dates::nuits($arrivee, $depart);
-
-        // Pour l'instant, le prix de chaque nuit est le prix de base.
         $sousTotal = count($nuits) * $prixBase;
 
-        $remise = RemiseLongueDuree::calculer(
+        $remiseLongueDuree = RemiseLongueDuree::calculer(
             $arrivee,
             $depart,
             $sousTotal
         );
 
-        $net = $sousTotal - $remise['montant'];
+        $pourcentageFidelite = 0;
+        if (!RemiseFidelite::contientHauteSaison($arrivee, $depart)) {
+            $pourcentageFidelite = RemiseFidelite::pourcentage($sejoursTermines);
+        }
+
+        $montantFidelite = intdiv($sousTotal * $pourcentageFidelite + 50, 100);
+
+        // La remise longue durée est prioritaire en cas d'égalité.
+        if ($remiseLongueDuree['pourcentage'] >= $pourcentageFidelite) {
+            $typeRemise = 'longue durée';
+            $pourcentageRemise = $remiseLongueDuree['pourcentage'];
+            $montantRemise = $remiseLongueDuree['montant'];
+        } else {
+            $typeRemise = 'fidélité';
+            $pourcentageRemise = $pourcentageFidelite;
+            $montantRemise = $montantFidelite;
+        }
+
+        $net = $sousTotal - $montantRemise;
 
         return [
             'nuits' => count($nuits),
             'sous_total' => $sousTotal,
-            'remise' => $remise['montant'],
-            'pourcentage_remise' => $remise['pourcentage'],
+            'type_remise' => $typeRemise,
+            'pourcentage_remise' => $pourcentageRemise,
+            'remise' => $montantRemise,
             'net' => $net,
         ];
     }

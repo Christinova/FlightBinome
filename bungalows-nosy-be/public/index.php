@@ -10,6 +10,7 @@ use Bungalows\Disponibilite;
 use Bungalows\RemiseLongueDuree;
 use Bungalows\Dates;
 use Bungalows\CalculateurDevis;
+use Bungalows\HistoriqueClient;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -94,10 +95,17 @@ Flight::route('POST /devis', function (): void {
     $requete->execute(['id' => $saisie['id_bungalow']]);
     $prixBase = (int) $requete->fetchColumn();
 
+    $sejoursTermines = HistoriqueClient::compterSejoursTermines(
+        $db,
+        $saisie['email'],
+        $jour
+    );
+    
     $devis = CalculateurDevis::calculer(
         $saisie['arrivee'],
         $saisie['depart'],
-        $prixBase
+        $prixBase,
+        $sejoursTermines
     );
 page([
     'saisie' => $saisie,
@@ -107,7 +115,7 @@ page([
         'lignes' => [
             ['Nombre de nuits', $devis['nuits']],
             ['Sous-total', $devis['sous_total']],
-            ['Remise longue durée (' . $devis['pourcentage_remise'] . ' %)', $devis['remise']],
+            ['Remise ' . $devis['type_remise'] . ' (' . $devis['pourcentage_remise'] . ' %)', $devis['remise']],
             ['Net après remise', $devis['net']],
         ],
         'detail' => [],
