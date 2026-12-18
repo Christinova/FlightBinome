@@ -11,6 +11,8 @@ use Bungalows\Dates;
 use Bungalows\Saison;
 use Bungalows\TarifNuit;
 use Bungalows\SejourMinimal;
+use Bungalows\CalculateurDevis;
+use Bungalows\HistoriqueClient;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -47,6 +49,8 @@ function demande(): array
         'adultes' => (int) $d->adultes,
         'enfants' => (int) $d->enfants,
     ];
+
+    
 }
 
 /** Date du jour du formulaire (simulation). Par défaut : la vraie date du jour. */
@@ -103,16 +107,46 @@ Flight::route('POST /devis', function (): void {
         $detailNuits[] = [$nuit, TarifNuit::prix((int) $bungalow['prix_base'], $nuit)];
     }
 
+    $sejoursTermines = HistoriqueClient::compterSejoursTermines(
+        $db,
+        $saisie['email'],
+        $jour
+    );
+    $devis = CalculateurDevis::calculer(
+        $saisie['arrivee'],
+        $saisie['depart'],
+        (int) $bungalow['prix_base'],
+        $sejoursTermines,
+        $saisie['adultes'],
+        $jour
+    );
+
+    $lignes = [
+        ['Nombre de nuits', $devis['nuits']],
+        ['Sous-total', $devis['sous_total']],
+        ['Remise ' . $devis['type_remise'] . ' (' . $devis['pourcentage_remise'] . ' %)', $devis['remise']],
+        ['Net après remise', $devis['net']],
+        ['Taxe de séjour (payable sur place)', $devis['taxe']],
+        ['Total avec taxe', $devis['total']],
+        ['Acompte à payer en ligne', $devis['acompte']],
+    ];
+
     page([
         'saisie' => $saisie,
         'jour' => $jour,
-        'message' => ['type' => 'ok', 'texte' => 'Les contrôles R1 à R4 et R7 sont validés ; les tarifs des nuits sont calculés selon R5 et R6.'],
-        'resultat' => ['erreurs' => [], 'lignes' => $lignesSaison, 'detail' => $detailNuits, 'reservable' => false],
+        'resultat' => [
+            'erreurs' => [],
+            'lignes' => $lignes,
+            'detail' => $detailNuits,
+            'reservable' => false,
+        ],
+        'message' => null,
     ]);
 });
 
 // À ajouter ensuite (voir tp-etudiant.md) :
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
+
 
 Flight::start();
